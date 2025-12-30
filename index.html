@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Flappy Bird</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Home Screen */
+        #homeScreen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 15, 40, 0.95);
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+        
+        .title {
+            font-size: 4.5rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-align: center;
+            background: linear-gradient(90deg, #FF5722, #FF9800, #FFEB3B);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px rgba(255, 87, 34, 0.3);
+            letter-spacing: 2px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 50px;
+        }
+        
+        .game-mode {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 30px;
+            width: 80%;
+            max-width: 500px;
+        }
+        
+        .mode-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #4FC3F7;
+        }
+        
+        .mode-buttons {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            margin: 0 10px;
+            padding: 15px;
+            background: rgba(30, 40, 80, 0.8);
+            border: 2px solid #3F51B5;
+            border-radius: 12px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .mode-btn:hover {
+            transform: translateY(-5px);
+            background: rgba(63, 81, 181, 0.9);
+            box-shadow: 0 5px 15px rgba(63, 81, 181, 0.4);
+        }
+        
+        .mode-btn.active {
+            background: #3F51B5;
+            box-shadow: 0 0 20px rgba(63, 81, 181, 0.7);
+        }
+        
+        .mode-btn i {
+            margin-right: 8px;
+            font-size: 1.2rem;
+        }
+        
+        /* Start Button */
+        #startBtn {
+            padding: 18px 50px;
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, #FF5722, #FF9800);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 30px;
+            box-shadow: 0 10px 20px rgba(255, 87, 34, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        #startBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 25px rgba(255, 87, 34, 0.6);
+        }
+        
+        /* Game Screen */
+        #gameScreen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+        }
+        
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #1a237e 0%, #0d47a1 30%, #4fc3f7 100%);
+            display: block;
+        }
+        
+        /* Countdown Timer */
+        #countdownTimer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 15;
+            font-size: 8rem;
+            font-weight: bold;
+            color: #FFEB3B;
+            text-shadow: 0 0 30px rgba(255, 235, 59, 0.8);
+        }
+        
+        #countdownText {
+            font-size: 8rem;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        /* Game UI */
+        .game-ui {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 20;
+        }
+        
+        .score-container {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #FFEB3B;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Sound Controls */
+        .sound-controls {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 50px;
+        }
+        
+        .sound-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-right: 15px;
+        }
+        
+        .volume-slider {
+            width: 100px;
+            height: 5px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #555;
+            border-radius: 5px;
+            outline: none;
+        }
+        
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4FC3F7;
+            cursor: pointer;
+        }
+        
+        /* Game Over Screen */
+        #gameOverScreen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 20;
+        }
+        
+        .game-over-title {
+            font-size: 4rem;
+            color: #FF5722;
+            margin-bottom: 20px;
+            text-shadow: 0 5px 15px rgba(255, 87, 34, 0.5);
+        }
+        
+        .final-score {
+            font-size: 3rem;
+            color: #FFEB3B;
+            margin-bottom: 40px;
+        }
+        
+        .game-over-buttons {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .game-over-btn {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        #restartBtn {
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            box-shadow: 0 10px 20px rgba(76, 175, 80, 0.4);
+        }
+        
+        #homeBtn {
+            background: linear-gradient(90deg, #2196F3, #03A9F4);
+            box-shadow: 0 10px 20px rgba(33, 150, 243, 0.4);
+        }
+        
+        .game-over-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Instructions */
+        .instructions {
+            position: absolute;
+            bottom: 30px;
+            text-align: center;
+            color: #aaa;
+            font-size: 1.2rem;
+            width: 100%;
+            z-index: 20;
+        }
+        
+        .key-hint {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 15px;
+            border-radius: 5px;
+            margin: 0 10px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .title {
+                font-size: 3rem;
+            }
+            
+            .mode-buttons {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .game-over-buttons {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            #countdownText {
+                font-size: 5rem;
+            }
+            
+            .game-ui {
+                padding: 0 15px;
+            }
+            
+            .score-container {
+                font-size: 1.5rem;
+                padding: 8px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Home Screen -->
+        <div id="homeScreen">
+            <h1 class="title">3D FLAPPY BIRD</h1>
+            <p class="subtitle">Navigate through pipes in a 3D world!</p>
+            
+            <div class="game-mode">
+                <h2 class="mode-title">Select Game Mode</h2>
+                <div class="mode-buttons">
+                    <button class="mode-btn" id="lowMode">
+                        <i class="fas fa-turtle"></i> Low Speed
+                    </button>
+                    <button class="mode-btn active" id="mediumMode">
+                        <i class="fas fa-walking"></i> Medium Speed
+                    </button>
+                    <button class="mode-btn" id="speedMode">
+                        <i class="fas fa-bolt"></i> Speed Mode
+                    </button>
+                </div>
+            </div>
+            
+            <button id="startBtn">START GAME</button>
+            
+            <div class="instructions">
+                <p>Press <span class="key-hint">SPACE</span> or <span class="key-hint">CLICK</span> to make the bird fly</p>
+                <p>Avoid the pipes and try to get the highest score!</p>
+            </div>
+        </div>
+        
+        <!-- Game Screen -->
+        <div id="gameScreen">
+            <div class="game-ui">
+                <div class="score-container">
+                    Score: <span id="score">0</span>
+                </div>
+                
+                <div class="sound-controls">
+                    <button class="sound-btn" id="muteBtn">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                    <input type="range" min="0" max="100" value="50" class="volume-slider" id="volumeSlider">
+                </div>
+            </div>
+            
+            <canvas id="gameCanvas"></canvas>
+            
+            <div class="instructions">
+                <p>Press <span class="key-hint">SPACE</span> or <span class="key-hint">CLICK</span> to flap</p>
+                <p>Current Mode: <span id="currentModeDisplay">Medium</span></p>
+            </div>
+            
+            <!-- Countdown Timer -->
+            <div id="countdownTimer">
+                <div id="countdownText">3</div>
+            </div>
+        </div>
+        
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen">
+            <h1 class="game-over-title">GAME OVER</h1>
+            <div class="final-score">Score: <span id="finalScore">0</span></div>
+            <div class="game-over-buttons">
+                <button class="game-over-btn" id="restartBtn">RESTART</button>
+                <button class="game-over-btn" id="homeBtn">HOME</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Background Music -->
+    <audio id="backgroundMusic" loop>
+        <source src="https://assets.mixkit.co/music/preview/mixkit-game-level-music-689.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="flapSound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-bird-flapping-1190.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="hitSound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-explosion-2759.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="scoreSound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="countdownSound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-simple-countdown-922.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Game variables
+        let canvas, ctx;
+        let gameRunning = false;
+        let score = 0;
+        let bird;
+        let pipes = [];
+        let gameSpeed = 3;
+        let currentMode = "medium";
+        let gravity = 0.5;
+        let volume = 0.5;
+        let muted = false;
+        let countdownActive = false;
+        let countdownValue = 3;
+        
+        // DOM Elements
+        const homeScreen = document.getElementById('homeScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const homeBtn = document.getElementById('homeBtn');
+        const scoreElement = document.getElementById('score');
+        const finalScoreElement = document.getElementById('finalScore');
+        const currentModeDisplay = document.getElementById('currentModeDisplay');
+        const muteBtn = document.getElementById('muteBtn');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const countdownTimer = document.getElementById('countdownTimer');
+        const countdownText = document.getElementById('countdownText');
+        
+        // Mode buttons
+        const lowModeBtn = document.getElementById('lowMode');
+        const mediumModeBtn = document.getElementById('mediumMode');
+        const speedModeBtn = document.getElementById('speedMode');
+        
+        // Audio elements
+        const backgroundMusic = document.getElementById('backgroundMusic');
+        const flapSound = document.getElementById('flapSound');
+        const hitSound = document.getElementById('hitSound');
+        const scoreSound = document.getElementById('scoreSound');
+        const countdownSound = document.getElementById('countdownSound');
+        
+        // Bird object
+        function Bird() {
+            this.x = 150;
+            this.y = canvas.height / 2;
+            this.width = 40;
+            this.height = 30;
+            this.velocity = 0;
+            this.jump = -10;
+            this.rotation = 0;
+            
+            this.draw = function() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation * Math.PI / 180);
+                
+                // Draw bird body
+                ctx.fillStyle = '#FFEB3B';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.width/2, this.height/2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw bird wing
+                ctx.fillStyle = '#FF9800';
+                ctx.beginPath();
+                ctx.ellipse(-5, 5, 15, 10, Math.PI/4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw bird eye
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(10, -5, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw bird beak
+                ctx.fillStyle = '#FF5722';
+                ctx.beginPath();
+                ctx.moveTo(20, 0);
+                ctx.lineTo(35, 0);
+                ctx.lineTo(20, 8);
+                ctx.fill();
+                
+                ctx.restore();
+            };
+            
+            this.update = function() {
+                // Apply gravity
+                this.velocity += gravity;
+                this.y += this.velocity;
+                
+                // Rotate bird based on velocity
+                this.rotation = Math.min(this.velocity * 3, 90);
+                
+                // Floor collision
+                if (this.y + this.height/2 >= canvas.height - 50) {
+                    this.y = canvas.height - 50 - this.height/2;
+                    if (gameRunning) gameOver();
+                }
+                
+                // Ceiling collision
+                if (this.y - this.height/2 <= 0) {
+                    this.y = this.height/2;
+                    this.velocity = 0;
+                }
+            };
+            
+            this.flap = function() {
+                this.velocity = this.jump;
+                playSound(flapSound);
+            };
+        }
+        
+        // Pipe object
+        function Pipe() {
+            this.width = 60;
+            this.gap = 150;
+            this.x = canvas.width;
+            this.topHeight = Math.floor(Math.random() * (canvas.height - this.gap - 100)) + 20;
+            this.bottomY = this.topHeight + this.gap;
+            this.passed = false;
+            
+            this.draw = function() {
+                // Draw top pipe
+                ctx.fillStyle = '#4CAF50';
+                // Pipe body
+                ctx.fillRect(this.x, 0, this.width, this.topHeight);
+                // Pipe cap
+                ctx.fillStyle = '#388E3C';
+                ctx.fillRect(this.x - 5, this.topHeight - 20, this.width + 10, 20);
+                
+                // Draw bottom pipe
+                ctx.fillStyle = '#4CAF50';
+                // Pipe body
+                ctx.fillRect(this.x, this.bottomY, this.width, canvas.height - this.bottomY);
+                // Pipe cap
+                ctx.fillStyle = '#388E3C';
+                ctx.fillRect(this.x - 5, this.bottomY, this.width + 10, 20);
+                
+                // Add 3D effect with shading
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.fillRect(this.x, 0, 10, this.topHeight);
+                ctx.fillRect(this.x, this.bottomY, 10, canvas.height - this.bottomY);
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.fillRect(this.x + this.width - 10, 0, 10, this.topHeight);
+                ctx.fillRect(this.x + this.width - 10, this.bottomY, 10, canvas.height - this.bottomY);
+            };
+            
+            this.update = function() {
+                this.x -= gameSpeed;
+                
+                // Check if bird passed the pipe
+                if (!this.passed && this.x + this.width < bird.x) {
+                    this.passed = true;
+                    score++;
+                    scoreElement.textContent = score;
+                    playSound(scoreSound);
+                }
+                
+                // Check collision with bird
+                if (
+                    bird.x + bird.width/2 > this.x && 
+                    bird.x - bird.width/2 < this.x + this.width &&
+                    (
+                        bird.y - bird.height/2 < this.topHeight ||
+                        bird.y + bird.height/2 > this.bottomY
+                    )
+                ) {
+                    gameOver();
+                }
+            };
+        }
+        
+        // Initialize game
+        function init() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Set canvas to full window size
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Set audio volume
+            updateVolume();
+            
+            // Event listeners
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', restartGame);
+            homeBtn.addEventListener('click', goHome);
+            
+            // Mode selection
+            lowModeBtn.addEventListener('click', () => selectMode('low'));
+            mediumModeBtn.addEventListener('click', () => selectMode('medium'));
+            speedModeBtn.addEventListener('click', () => selectMode('speed'));
+            
+            // Sound controls
+            muteBtn.addEventListener('click', toggleMute);
+            volumeSlider.addEventListener('input', updateVolume);
+            
+            // Keyboard controls
+            document.addEventListener('keydown', function(e) {
+                if (e.code === 'Space' && gameRunning && !countdownActive) {
+                    bird.flap();
+                    e.preventDefault();
+                }
+                
+                if (e.code === 'Space' && !gameRunning && gameScreen.style.display === 'flex') {
+                    startGame();
+                    e.preventDefault();
+                }
+            });
+            
+            // Click/Tap controls
+            canvas.addEventListener('click', function() {
+                if (gameRunning && !countdownActive) {
+                    bird.flap();
+                }
+            });
+            
+            // Initialize bird
+            bird = new Bird();
+            
+            // Start animation loop
+            animate();
+        }
+        
+        // Resize canvas to full window
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // Adjust bird position if canvas resizes
+            if (bird) {
+                bird.x = canvas.width * 0.2;
+                if (bird.y > canvas.height - 50 - bird.height/2) {
+                    bird.y = canvas.height - 50 - bird.height/2;
+                }
+            }
+        }
+        
+        // Start countdown timer
+        function startCountdown() {
+            countdownActive = true;
+            countdownValue = 3;
+            countdownTimer.style.display = 'flex';
+            countdownText.textContent = countdownValue;
+            
+            // Play countdown sound
+            playSound(countdownSound);
+            
+            const countdownInterval = setInterval(() => {
+                countdownValue--;
+                countdownText.textContent = countdownValue;
+                
+                if (countdownValue === 0) {
+                    countdownText.textContent = "GO!";
+                    playSound(countdownSound);
+                    
+                    setTimeout(() => {
+                        countdownTimer.style.display = 'none';
+                        countdownActive = false;
+                        gameRunning = true;
+                        
+                        // Start background music
+                        backgroundMusic.currentTime = 0;
+                        backgroundMusic.play().catch(e => console.log("Audio play failed:", e));
+                    }, 500);
+                    
+                    clearInterval(countdownInterval);
+                } else {
+                    playSound(countdownSound);
+                }
+            }, 1000);
+        }
+        
+        // Game functions
+        function startGame() {
+            // Reset game state
+            score = 0;
+            scoreElement.textContent = score;
+            pipes = [];
+            bird = new Bird();
+            bird.x = canvas.width * 0.2;
+            
+            // Set game speed based on mode
+            setGameSpeed();
+            
+            // Show game screen
+            homeScreen.style.opacity = '0';
+            setTimeout(() => {
+                homeScreen.style.display = 'none';
+                gameScreen.style.display = 'flex';
+                gameOverScreen.style.display = 'none';
+                
+                // Start countdown before game begins
+                startCountdown();
+            }, 500);
+        }
+        
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            gameScreen.style.display = 'flex';
+            startGame();
+        }
+        
+        function goHome() {
+            gameOverScreen.style.display = 'none';
+            homeScreen.style.display = 'flex';
+            setTimeout(() => {
+                homeScreen.style.opacity = '1';
+            }, 50);
+            gameRunning = false;
+            countdownActive = false;
+            
+            // Pause background music
+            backgroundMusic.pause();
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            finalScoreElement.textContent = score;
+            
+            // Show game over screen
+            setTimeout(() => {
+                gameOverScreen.style.display = 'flex';
+            }, 500);
+            
+            // Play hit sound
+            playSound(hitSound);
+            
+            // Pause background music
+            backgroundMusic.pause();
+        }
+        
+        function selectMode(mode) {
+            currentMode = mode;
+            currentModeDisplay.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+            
+            // Update active button
+            lowModeBtn.classList.remove('active');
+            mediumModeBtn.classList.remove('active');
+            speedModeBtn.classList.remove('active');
+            
+            if (mode === 'low') lowModeBtn.classList.add('active');
+            else if (mode === 'medium') mediumModeBtn.classList.add('active');
+            else if (mode === 'speed') speedModeBtn.classList.add('active');
+            
+            setGameSpeed();
+        }
+        
+        function setGameSpeed() {
+            switch(currentMode) {
+                case 'low':
+                    gameSpeed = 2;
+                    gravity = 0.3;
+                    bird.jump = -8;
+                    break;
+                case 'medium':
+                    gameSpeed = 3;
+                    gravity = 0.5;
+                    bird.jump = -10;
+                    break;
+                case 'speed':
+                    gameSpeed = 5;
+                    gravity = 0.7;
+                    bird.jump = -12;
+                    break;
+            }
+        }
+        
+        function toggleMute() {
+            muted = !muted;
+            
+            if (muted) {
+                muteBtn.innerHTML = '<i class="fas fa-volume-mute"></i>';
+                backgroundMusic.volume = 0;
+                flapSound.volume = 0;
+                hitSound.volume = 0;
+                scoreSound.volume = 0;
+                countdownSound.volume = 0;
+            } else {
+                muteBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+                updateVolume();
+            }
+        }
+        
+        function updateVolume() {
+            volume = volumeSlider.value / 100;
+            
+            if (!muted) {
+                backgroundMusic.volume = volume * 0.5;
+                flapSound.volume = volume;
+                hitSound.volume = volume;
+                scoreSound.volume = volume;
+                countdownSound.volume = volume;
+            }
+        }
+        
+        function playSound(soundElement) {
+            if (muted) return;
+            
+            soundElement.currentTime = 0;
+            soundElement.play().catch(e => console.log("Sound play failed:", e));
+        }
+        
+        // Game animation loop
+        function animate() {
+            // Clear canvas with gradient background
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a237e');
+            gradient.addColorStop(0.3, '#0d47a1');
+            gradient.addColorStop(1, '#4fc3f7');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw ground
+            ctx.fillStyle = '#8BC34A';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+            
+            // Draw ground details
+            ctx.fillStyle = '#7CB342';
+            for (let i = 0; i < canvas.width; i += 30) {
+                ctx.fillRect(i, canvas.height - 50, 15, 10);
+            }
+            
+            // Draw clouds in background for 3D effect
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            for (let i = 0; i < 3; i++) {
+                const x = (Date.now() / 50 + i * 200) % (canvas.width + 200) - 100;
+                const y = 80 + i * 60;
+                const size = 40 + i * 10;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.arc(x + size * 0.8, y, size * 0.8, 0, Math.PI * 2);
+                ctx.arc(x - size * 0.8, y, size * 0.8, 0, Math.PI * 2);
+                ctx.arc(x, y - size * 0.6, size * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Update and draw bird
+            if (gameRunning && !countdownActive) {
+                bird.update();
+                
+                // Generate pipes
+                if (frames % 100 === 0) {
+                    pipes.push(new Pipe());
+                }
+                
+                // Update and draw pipes
+                for (let i = pipes.length - 1; i >= 0; i--) {
+                    pipes[i].update();
+                    pipes[i].draw();
+                    
+                    // Remove pipes that are off screen
+                    if (pipes[i].x + pipes[i].width < 0) {
+                        pipes.splice(i, 1);
+                    }
+                }
+            }
+            
+            bird.draw();
+            
+            // Draw score with 3D effect
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(10, 10, 150, 60);
+            
+            ctx.fillStyle = '#FFEB3B';
+            ctx.font = 'bold 30px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Score: ${score}`, 30, 50);
+            
+            // Draw mode indicator
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(canvas.width - 160, 10, 150, 30);
+            
+            ctx.fillStyle = '#4FC3F7';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(`Mode: ${currentMode}`, canvas.width - 20, 30);
+            
+            frames++;
+            requestAnimationFrame(animate);
+        }
+        
+        let frames = 0;
+        
+        // Initialize the game when page loads
+        window.onload = init;
+    </script>
+</body>
+</html>
